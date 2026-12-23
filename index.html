@@ -85,11 +85,12 @@ h1,h2,p{margin:0}
 .track{height:8px;border-radius:4px;background:#fff;border:1px solid var(--yellow-line);overflow:hidden}
 .track i{display:block;height:100%;background:#F2CC77;transition:width .25s}
 .stage{flex:1;min-height:0;display:grid;place-items:center;touch-action:none;user-select:none;-webkit-user-select:none;position:relative}
-.pile{perspective:1600px;position:relative;width:min(100%,600px);height:min(100%,460px);margin-bottom:14px}
+.pile{position:relative;width:min(100%,600px);height:min(100%,460px);margin-bottom:14px}
 @media(max-width:600px){.pile{height:min(100%,540px)}}
 .under{position:absolute;inset:0;transform-origin:50% 100%;border-radius:18px;background:#fff;border:1.5px solid var(--blue-line)}
 .under.a{transform:translateY(8px) scale(.975)}
 .under.b{transform:translateY(16px) scale(.95)}
+.mover{position:absolute;inset:0;perspective:1600px;will-change:transform}
 .card{position:absolute;inset:0;cursor:grab;transform-style:preserve-3d;border-radius:18px;will-change:transform}
 .card:active{cursor:grabbing}
 .face{position:absolute;inset:0;border-radius:18px;backface-visibility:hidden;-webkit-backface-visibility:hidden;
@@ -110,12 +111,15 @@ h1,h2,p{margin:0}
 .say.on .wave{animation:pulse .8s ease-in-out infinite alternate}
 @keyframes pulse{from{opacity:.25}}
 .say:active{transform:scale(.95)}
+.tag{position:absolute;z-index:3;bottom:16px;padding:8px 14px;border-radius:8px;font-weight:600;opacity:0;pointer-events:none}
+.tag.yes{left:16px;background:#2F6EA8;color:#fff}
+.tag.no{right:16px;background:#F2CC77}
 .warn{padding:10px 14px;border-radius:10px;background:#FBE0DC;color:#7A2418;font-size:.9rem;text-align:center}
 .keys{display:none;justify-content:center;gap:10px}
 .keys .btn{display:inline-flex;align-items:center;gap:10px}
-.keys .n{background:var(--yellow);border-color:var(--yellow-line)}
-.keys .m{background:var(--purple);border-color:var(--purple-line)}
-.keys .w{background:var(--blue);border-color:var(--blue-line)}
+.keys .no{background:var(--yellow);border-color:var(--yellow-line)}
+.keys .flip{background:var(--purple);border-color:var(--purple-line)}
+.keys .yes{background:var(--blue);border-color:var(--blue-line)}
 kbd{font:500 .85rem/1 var(--ui);background:#fff;border:1px solid rgba(30,58,86,.35);border-bottom-width:2px;border-radius:5px;padding:5px 7px}
 .hint{color:var(--soft);font-size:.875rem;text-align:center;text-wrap:balance}
 .for-mouse{display:none}
@@ -125,7 +129,16 @@ kbd{font:500 .85rem/1 var(--ui);background:#fff;border:1px solid rgba(30,58,86,.
 /* Bảng tổng kết */
 .done h2{font-size:clamp(1.5rem,1.2rem + 1.6vw,2rem);font-weight:600;line-height:1.2;letter-spacing:-.015em}
 .done>p{color:var(--soft);margin-top:4px}
-.acts{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0 24px}
+.redo{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:20px;max-width:600px}
+.redo button{text-align:left;padding:14px 16px;border-radius:12px;border:1.5px solid var(--yellow-line);background:var(--yellow);display:flex;flex-direction:column;justify-content:space-between;gap:8px}
+.redo #all{background:var(--blue);border-color:var(--blue-line)}
+.redo b{font-weight:600;line-height:1.3}
+.redo span{font-size:.9rem;color:#3F566C}
+.redo button:disabled{background:#fff;border-style:dashed;border-color:var(--blue-line)}
+.redo button:active:not(:disabled){transform:translateY(1px)}
+@media (hover:hover){.redo button:hover:not(:disabled){filter:brightness(.97)}}
+.todo{display:block;width:fit-content;margin:5px auto 0;padding:2px 8px;border-radius:5px;background:#F2CC77;font:500 .72rem/1.4 var(--ui)}
 table{width:100%;border-collapse:collapse;table-layout:fixed;background:#fff}
 th,td{border:1px dotted #47596B;padding:10px 8px;text-align:center;overflow-wrap:break-word}
 th{font-weight:600;position:sticky;top:0;z-index:1}
@@ -172,29 +185,35 @@ td:nth-child(1){font:400 1.3rem/1.35 var(--han),var(--ui);word-break:keep-all}
   <div class="stage" id="stage">
     <div class="pile" id="pile">
       <div class="under b"></div><div class="under a"></div>
+      <div class="mover" id="mover">
       <div class="card" id="card">
         <div class="face front" id="front" lang="zh-Hans"></div>
         <div class="face back" id="back"></div>
       </div>
       <button class="say" id="say" type="button" aria-label="Nghe phát âm" title="Nghe phát âm (phím L)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6.5 9H3v6h3.5L11 19z" fill="currentColor"/><path class="wave" d="M15 9a4.2 4.2 0 0 1 0 6M17.8 6.2a8.2 8.2 0 0 1 0 11.6"/></svg></button>
+      <span class="tag yes" aria-hidden="true">Đã nhớ</span><span class="tag no" aria-hidden="true">Cần học lại</span>
+      </div>
     </div>
   </div>
   <p class="warn" id="warn" role="status" hidden></p>
   <p class="sr" id="live" aria-live="polite" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></p>
   <div class="keys">
-    <button class="btn m" id="bMean" type="button"><kbd>←</kbd>Nghĩa</button>
-    <button class="btn n" id="bNext" type="button"><kbd>↑</kbd><span id="nextText">Từ tiếp theo</span></button>
-    <button class="btn w" id="bWord" type="button"><kbd>→</kbd>Từ mới</button>
+    <button class="btn no" id="bNo" type="button"><kbd>←</kbd>Cần học lại</button>
+    <button class="btn flip" id="bFlip" type="button"><kbd>Space</kbd>Lật thẻ</button>
+    <button class="btn yes" id="bYes" type="button"><kbd>→</kbd>Đã nhớ</button>
   </div>
-  <p class="hint for-touch">Vuốt trái xem nghĩa, vuốt phải về từ mới, vuốt lên sang từ tiếp theo, vuốt xuống về từ trước</p>
-  <p class="hint for-mouse">Nhấn vào thẻ hoặc phím cách để lật. Phím L nghe phát âm, ↓ về từ trước, Esc để chọn bài khác.</p>
+  <p class="hint for-touch">Chạm để lật thẻ. Vuốt phải nếu đã nhớ, vuốt trái nếu cần học lại, vuốt xuống để quay lại từ trước.</p>
+  <p class="hint for-mouse">Phím L để nghe phát âm, ↓ để quay lại từ trước, Esc để chọn bài khác.</p>
 </main>
 
 <main id="done" class="view done" hidden>
   <h2 id="dTitle" tabindex="-1" style="outline:none"></h2>
   <p id="dSub"></p>
+  <div class="redo">
+    <button id="missed" type="button"><b>Học lại từ chưa nhớ</b><span id="missedN"></span></button>
+    <button id="all" type="button"><b>Học lại toàn bộ</b><span id="allN"></span></button>
+  </div>
   <div class="acts">
-    <button class="btn" id="again" type="button">Học lại</button>
     <button class="btn plain" id="nextLesson" type="button"></button>
     <button class="btn plain" id="toHome" type="button">Chọn bài khác</button>
   </div>
@@ -443,14 +462,19 @@ function renderHome(){
 }
 
 /* ===== Học thẻ ===== */
-let cur = null; // {name, deck, i, back}
-const card = $('card'), stage = $('stage');
+let cur = null; // {name, deck, i, back, past}
+/* Đánh dấu của từng từ, lưu trên máy: 1 = đã nhớ, 0 = cần học lại */
+const marks = store.get('marks') || {};
+const keyOf = (name, x) => [name, x.w, x.p].join('|');
+const known = (name, x) => marks[keyOf(name, x)] === 1;
+const missedOf = name => lessons.get(name).filter(x => !known(name, x));
+const card = $('card'), mover = $('mover'), stage = $('stage');
 const calm = matchMedia('(prefers-reduced-motion:reduce)');
-function start(name){
-  const deck = lessons.get(name).slice();
+function start(name, onlyMissed){
+  const deck = onlyMissed ? missedOf(name) : lessons.get(name).slice();
   if (order === 'rand') for (let i = deck.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [deck[i], deck[j]] = [deck[j], deck[i]]; }
-  cur = {name, deck, i:0, back:false};
-  $('sTitle').textContent = name; drawCard();
+  cur = {name, deck, i:0, back:false, past:[]};
+  $('sTitle').textContent = name + (onlyMissed ? ' (từ chưa nhớ)' : ''); drawCard();
 }
 function wordNode(text){
   // Mỗi cách nói (ngăn bởi / = ><) nằm một dòng
@@ -478,31 +502,44 @@ function drawCard(){
   $('front').replaceChildren(W); $('back').replaceChildren(M);
   fit($('front'), W, '--s', 124, 20); fit($('back'), M, '--m', x.m ? 46 : 22, 16);
   hush(); warn(''); $('say').hidden = !spoken(x.w);
-  cur.back = false; card.style.transition = 'none'; card.style.transform = ''; faces();
+  cur.back = false; card.style.transition = mover.style.transition = 'none'; card.style.transform = mover.style.transform = ''; tint(0); faces();
   $('count').textContent = `${cur.i + 1} / ${n}`; $('fill').style.width = (cur.i + 1) / n * 100 + '%';
-  $('nextText').textContent = cur.i === n - 1 ? 'Xem bảng từ' : 'Từ tiếp theo';
   document.querySelector('.under.a').hidden = cur.i > n - 2; document.querySelector('.under.b').hidden = cur.i > n - 3;
 }
 function faces(){
   $('front').setAttribute('aria-hidden', cur.back); $('back').setAttribute('aria-hidden', !cur.back);
   const x = cur.deck[cur.i]; $('live').textContent = cur.back ? (x.m || 'Chưa có nghĩa') : x.w;
 }
-function settle(){ card.style.transition = 'transform .38s cubic-bezier(.3,.8,.3,1)'; card.style.transform = cur.back ? 'rotateY(-180deg)' : 'rotateY(0deg)'; }
-function show(back){ if (!cur) return; cur.back = back; settle(); faces(); }
-function fly(from, dir){ // thẻ cũ bay đi, thẻ mới đã nằm sẵn bên dưới
-  const ghost = card.cloneNode(true); ghost.removeAttribute('id'); ghost.setAttribute('aria-hidden', 'true');
-  ghost.querySelectorAll('[id]').forEach(e => e.removeAttribute('id'));
-  ghost.style.transition = 'none'; ghost.style.pointerEvents = 'none'; $('pile').append(ghost);
-  const turn = cur.back ? ' rotateY(-180deg)' : '';
-  const a = ghost.animate([{transform:`translateY(${from}px)${turn}`, opacity:1}, {transform:`translateY(${dir * 115}%)${turn}`, opacity:0}], {duration: calm.matches ? 1 : 260, easing:'ease-in'});
+function flip(){
+  if (!cur) return; cur.back = !cur.back;
+  card.style.transition = 'transform .38s cubic-bezier(.3,.8,.3,1)'; card.style.transform = cur.back ? 'rotateY(-180deg)' : 'rotateY(0deg)'; faces();
+}
+function settle(){ mover.style.transition = 'transform .25s ease-out'; mover.style.transform = ''; tint(0); }
+function tint(dx, box = mover){ // hiện nhãn khi kéo thẻ sang hai bên
+  const o = Math.min(1, Math.abs(dx) / 70);
+  box.querySelector('.yes').style.opacity = dx > 0 ? o : 0; box.querySelector('.no').style.opacity = dx < 0 ? o : 0;
+}
+const tilt = dx => `translateX(${dx}px) rotate(${dx / 28}deg)`;
+function fly(from, to, dx){ // thẻ cũ bay đi, thẻ kế tiếp đã nằm sẵn bên dưới
+  const ghost = mover.cloneNode(true); ghost.setAttribute('aria-hidden', 'true');
+  ghost.removeAttribute('id'); ghost.querySelectorAll('[id]').forEach(e => e.removeAttribute('id'));
+  ghost.style.transition = 'none'; ghost.style.pointerEvents = 'none'; ghost.style.zIndex = 5; tint(dx, ghost); $('pile').append(ghost);
+  const a = ghost.animate([{transform:from, opacity:1}, {opacity:1, offset:.5}, {transform:to, opacity:0}], {duration: calm.matches ? 1 : 340, easing:'ease-in'});
   a.onfinish = a.oncancel = () => ghost.remove();
 }
-function next(from = 0){
+function mark(yes, dx = 0){
   if (!cur) return;
+  const k = keyOf(cur.name, cur.deck[cur.i]);
+  cur.past.push([k, marks[k]]); marks[k] = yes ? 1 : 0; store.set('marks', marks);
   if (cur.i === cur.deck.length - 1) return go('bang', cur.name);
-  fly(from, -1); cur.i++; drawCard();
+  const d = yes ? 1 : -1; fly(tilt(dx), tilt(d * (mover.offsetWidth + 80)), d * 100);
+  cur.i++; drawCard();
 }
-function prev(from = 0){ if (!cur) return; if (cur.i === 0) return settle(); fly(from, 1); cur.i--; drawCard(); }
+function prev(dy = 0){ // quay lại từ trước và bỏ đánh dấu vừa rồi
+  if (!cur) return; if (cur.i === 0) return settle();
+  const [k, old] = cur.past.pop(); if (old === undefined) delete marks[k]; else marks[k] = old; store.set('marks', marks);
+  fly(`translateY(${dy}px)`, 'translateY(115%)', 0); cur.i--; drawCard();
+}
 
 /* ===== Loa: dùng giọng đọc tiếng Trung có sẵn trên máy ===== */
 const synth = window.speechSynthesis;
@@ -541,25 +578,21 @@ stage.addEventListener('pointerdown', e => {
 stage.addEventListener('pointermove', e => {
   if (!drag || e.pointerId !== drag.id) return;
   const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
-  if (!drag.axis) { if (Math.hypot(dx, dy) < 9) return; drag.axis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y'; card.style.transition = 'none'; }
+  if (!drag.axis) { if (Math.hypot(dx, dy) < 9) return; drag.axis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y'; mover.style.transition = 'none'; }
   if (drag.axis === 'x') {
-    let deg = (cur.back ? -180 : 0) + dx / card.offsetWidth * 180;
-    deg = deg > 0 ? Math.min(deg * .15, 10) : deg < -180 ? Math.max(-180 + (deg + 180) * .15, -190) : deg;
-    card.style.transform = `rotateY(${deg}deg)`;
-  } else {
-    const y = dy > 0 && cur.i === 0 ? dy * .15 : dy;
-    card.style.transform = `translateY(${y}px)${cur.back ? ' rotateY(-180deg)' : ''}`;
-  }
+    mover.style.transform = tilt(dx); tint(dx);
+  } else mover.style.transform = `translateY(${dy < 0 || cur.i === 0 ? dy * .12 : dy}px)`;
 });
 function drop(e){
   if (!drag || e.pointerId !== drag.id) return;
   const d = drag; drag = null;
   const dx = e.clientX - d.x, dy = e.clientY - d.y, ms = Math.max(1, e.timeStamp - d.t);
   if (e.type === 'pointercancel') return settle();
-  if (!d.axis) { if (d.on) show(!cur.back); return; }
-  const go = v => Math.abs(v) > 70 || (Math.abs(v) > 24 && Math.abs(v) / ms > .35);
-  if (d.axis === 'x') { if (go(dx)) show(dx < 0); else settle(); }
-  else if (go(dy)) dy < 0 ? next(dy) : prev(dy); else settle();
+  if (!d.axis) { if (d.on) flip(); return; }
+  const far = v => Math.abs(v) > 80 || (Math.abs(v) > 24 && Math.abs(v) / ms > .35);
+  if (d.axis === 'x' && far(dx)) mark(dx > 0, dx);
+  else if (d.axis === 'y' && dy > 0 && far(dy)) prev(dy);
+  else settle();
 }
 stage.addEventListener('pointerup', drop); stage.addEventListener('pointercancel', drop);
 
@@ -568,7 +601,7 @@ addEventListener('keydown', e => {
   const k = e.key;
   if (k === ' ' && e.target.closest('button')) return;
   if (e.code === 'KeyL') { e.preventDefault(); if (!e.repeat) say(); return; }
-  const act = {ArrowLeft:() => show(true), ArrowRight:() => show(false), ArrowUp:() => next(), ArrowDown:() => prev(), ' ':() => show(!cur.back), Escape:() => go('')}[k];
+  const act = {ArrowLeft:() => mark(false), ArrowRight:() => mark(true), ArrowDown:() => prev(), ' ':flip, Escape:() => go('')}[k];
   if (!act) return; e.preventDefault(); if (!e.repeat) act();
 });
 let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (cur && !$('study').hidden) { const b = cur.back; drawCard(); if (b) { cur.back = true; card.style.transform = 'rotateY(-180deg)'; faces(); } } }, 120); });
@@ -576,25 +609,27 @@ let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() 
 /* ===== Bảng tổng kết ===== */
 function renderDone(name){
   const list = lessons.get(name), names = [...lessons.keys()], nx = names[names.indexOf(name) + 1];
-  $('dTitle').textContent = 'Đã học xong ' + name; $('dSub').textContent = list.length + ' từ trong bài';
-  $('rows').replaceChildren(...list.map(x => { const r = el('tr'), w = el('td', '', x.w); w.lang = 'zh-Hans'; r.append(w, el('td', '', x.p), el('td', '', x.m)); return r; }));
-  $('again').onclick = () => go('hoc', name);
+  $('dTitle').textContent = 'Đã học xong ' + name; const miss = missedOf(name).length;
+  $('dSub').textContent = `Đã nhớ ${list.length - miss} trên ${list.length} từ`;
+  $('missed').disabled = !miss; $('missedN').textContent = miss ? miss + ' từ' : 'Bạn đã nhớ hết'; $('allN').textContent = list.length + ' từ';
+  $('rows').replaceChildren(...list.map(x => { const r = el('tr'), w = el('td', '', x.w); w.lang = 'zh-Hans'; if (!known(name, x)) { const s = el('span', 'todo', 'Chưa nhớ'); s.lang = 'vi'; w.append(s); } r.append(w, el('td', '', x.p), el('td', '', x.m)); return r; }));
+  $('missed').onclick = () => go('on', name); $('all').onclick = () => go('hoc', name);
   $('nextLesson').hidden = !nx; if (nx) { $('nextLesson').textContent = 'Học tiếp ' + nx; $('nextLesson').onclick = () => go('hoc', nx); }
 }
 
 /* ===== Chuyển trang (nút Back của điện thoại vẫn dùng được) ===== */
 function go(view, name){ location.hash = view ? view + '/' + encodeURIComponent(name) : ''; }
 function route(){
-  const m = location.hash.match(/^#(hoc|bang)\/(.+)$/); let v = 'home', name = '';
-  if (m) { try { name = decodeURIComponent(m[2]); } catch {} if (lessons.has(name)) v = m[1] === 'hoc' ? 'study' : 'done'; }
+  const m = location.hash.match(/^#(hoc|on|bang)\/(.+)$/); let v = 'home', name = '';
+  if (m) { try { name = decodeURIComponent(m[2]); } catch {} if (lessons.has(name)) v = m[1] === 'bang' || (m[1] === 'on' && !missedOf(name).length) ? 'done' : 'study'; }
   for (const id of ['home','study','done']) $(id).hidden = id !== v;
   cur = null; drag = null; hush(); scrollTo(0, 0);
-  if (v === 'home') renderHome(); else if (v === 'study') start(name); else { renderDone(name); $('dTitle').focus({preventScroll:true}); }
+  if (v === 'home') renderHome(); else if (v === 'study') start(name, m[1] === 'on'); else { renderDone(name); $('dTitle').focus({preventScroll:true}); }
   document.title = v === 'home' ? 'Flashcard tiếng Trung' : name + ' | Flashcard tiếng Trung';
 }
 addEventListener('hashchange', route);
 $('syncBtn').onclick = sync; $('exit').onclick = $('toHome').onclick = () => go('');
-$('bMean').onclick = () => show(true); $('bWord').onclick = () => show(false); $('bNext').onclick = () => next();
+$('bNo').onclick = () => mark(false); $('bYes').onclick = () => mark(true); $('bFlip').onclick = flip;
 document.querySelectorAll('[name=order]').forEach(r => r.onchange = () => { order = r.value; store.set('order', order); });
 $('study').addEventListener('click', e => { if (e.detail) document.activeElement.blur(); }); // để phím cách luôn lật thẻ
 route();

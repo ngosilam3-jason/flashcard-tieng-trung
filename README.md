@@ -6,16 +6,15 @@ Web học từ vựng bằng flashcard, lấy từ một Google Sheet.
 
 | Thao tác | Điện thoại | Máy tính |
 | --- | --- | --- |
-| Xem nghĩa | Vuốt trái | Phím ← |
-| Về từ mới | Vuốt phải | Phím → |
-| Từ tiếp theo | Vuốt lên | Phím ↑ |
-| Từ trước | Vuốt xuống | Phím ↓ |
-| Lật thẻ | Chạm vào thẻ | Nhấn vào thẻ hoặc phím cách |
+| Lật thẻ | Chạm vào thẻ | Phím cách hoặc nhấn vào thẻ |
+| Đã nhớ | Vuốt phải | Phím → |
+| Cần học lại | Vuốt trái | Phím ← |
+| Quay lại từ trước | Vuốt xuống | Phím ↓ |
 | Nghe phát âm | Chạm nút loa | Nút loa hoặc phím L |
 
 Loa dùng giọng đọc tiếng Trung có sẵn trên máy hoặc trình duyệt.
 
-Hết bài sẽ hiện bảng Từ mới, Pinyin, Nghĩa.
+Hết bài sẽ hiện bảng Từ mới, Pinyin, Nghĩa, và hai lựa chọn: học lại từ chưa nhớ hoặc học lại toàn bộ.
 
 ## Thêm từ
 
