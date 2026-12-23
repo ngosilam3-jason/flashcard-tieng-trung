@@ -101,8 +101,8 @@ h1,h2,p{margin:0}
   display:flex;flex-direction:column;align-items:center;justify-content:center;padding:66px 22px;overflow:hidden}
 .front{background:var(--blue);border:1.5px solid var(--blue-line)}
 .back{background:var(--purple);border:1.5px solid var(--purple-line);transform:rotateY(180deg)}
-.word{display:flex;flex-direction:column;align-items:center;gap:calc(var(--s)*.14);max-width:none}
-.line{display:flex;align-items:center;gap:calc(var(--s)*.14);white-space:nowrap}
+.word{display:flex;flex-direction:column;align-items:center;gap:calc(var(--s)*.14);width:max-content}
+.line{width:max-content;display:flex;align-items:center;gap:calc(var(--s)*.14);white-space:nowrap}
 .run{font:400 var(--s)/1.12 var(--han)}
 .txt{font:400 calc(var(--s)*.44)/1.1 var(--ui)}
 .sep{font:400 calc(var(--s)*.34)/1 var(--ui);color:var(--soft)}
@@ -492,16 +492,26 @@ function wordNode(text){
   }
   return box;
 }
-function fit(face, node, prop, max, min){
-  const s = getComputedStyle(face), w = face.clientWidth - parseFloat(s.paddingLeft) * 2, h = face.clientHeight - parseFloat(s.paddingTop) * 2;
-  let v = max;
-  for (; v > min; v -= Math.max(1, v * .04)) { node.style.setProperty(prop, v + 'px'); if (node.scrollWidth <= w + 1 && node.offsetWidth <= w + 1 && node.offsetHeight <= h) break; }
-  node.style.setProperty(prop, Math.max(v, min) + 'px');
+function room(face){ const s = getComputedStyle(face); return [face.clientWidth - 2 * parseFloat(s.paddingLeft), face.clientHeight - 2 * parseFloat(s.paddingTop)]; }
+function fitWord(node){ // đo ở cỡ 100px rồi thu theo tỉ lệ cho vừa cả chiều ngang và chiều cao
+  const [w, h] = room($('front')); if (w <= 0) return;
+  node.style.setProperty('--s', '100px');
+  const lines = [...node.children], wide = Math.max(...lines.map(l => l.offsetWidth)), units = Math.max(...lines.map(l => { const n = (l.textContent.match(/\p{Script=Han}/gu) || []).length; return n + (l.textContent.length - n) * .26; }));
+  // mỗi chữ Hán rộng đúng bằng cỡ chữ, nên giới hạn này vẫn đúng khi font chưa tải xong
+  node.style.setProperty('--s', Math.floor(Math.min(124, 100 * w / wide, 100 * h / node.offsetHeight, w / units)) + 'px');
+}
+function fitMean(node, max){
+  const [w, h] = room($('back')); if (w <= 0) return;
+  for (let v = max; v >= 12; v -= 1) { node.style.setProperty('--m', v + 'px'); if (node.scrollWidth <= w + 1 && node.offsetHeight <= h) break; }
+}
+function refit(){
+  const x = cur && cur.deck[cur.i]; if (!x || $('study').hidden) return;
+  fitWord($('front').firstChild); fitMean($('back').firstChild, x.m ? 46 : 22);
 }
 function drawCard(){
   const x = cur.deck[cur.i], n = cur.deck.length, W = wordNode(x.w), M = el('div', 'mean' + (x.m ? '' : ' none'), x.m || 'Từ này chưa có nghĩa trong sheet');
   $('front').replaceChildren(W); $('back').replaceChildren(M);
-  fit($('front'), W, '--s', 124, 20); fit($('back'), M, '--m', x.m ? 46 : 22, 16);
+  refit();
   hush(); warn(''); $('say').hidden = !spoken(x.w);
   cur.back = false; card.style.transition = mover.style.transition = 'none'; card.style.transform = mover.style.transform = ''; tint(0); faces();
   $('count').textContent = `${cur.i + 1} / ${n}`; $('fill').style.width = (cur.i + 1) / n * 100 + '%';
@@ -552,20 +562,37 @@ function pickVoice(list){
     - (/eddy|flo\b|grandma|grandpa|reed|rocko|sandy|shelley/i.test(v.name) ? 3 : 0);
   return list.filter(v => /^(zh|cmn)\b|^(zh|cmn)_/i.test(v.lang) && !/HK|TW|MO|Hant|yue/i.test(v.lang) && !/liaoning|shaanxi/i.test(v.lang + v.name)).sort((a, b) => score(b) - score(a))[0];
 }
-function warn(text){ $('warn').textContent = text; $('warn').hidden = !text; }
-function hush(){ speech = null; $('say').classList.remove('on'); if (synth) synth.cancel(); }
+function warn(text){ $('warn').textContent = text; const was = $('warn').hidden; $('warn').hidden = !text; if (was !== !text) refit(); }
+const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+let watch = 0;
+function session(type){ try { if (navigator.audioSession) navigator.audioSession.type = type; } catch {} }
+function rest(){ clearTimeout(watch); speech = null; $('say').classList.remove('on'); session('auto'); }
+// Safari bỏ mất câu đọc nếu speak() đi ngay sau cancel(), nên chỉ cancel khi thật sự đang đọc
+function hush(){ const busy = synth && (synth.speaking || synth.pending); rest(); if (busy) synth.cancel(); return busy; }
 function say(){
   const text = cur && spoken(cur.deck[cur.i].w); if (!text) return;
-  hush(); warn('');
+  const busy = hush(); warn('');
   if (!synth) return warn('Trình duyệt này không hỗ trợ đọc phát âm. Mở web bằng Chrome, Edge hoặc Safari.');
-  const voices = synth.getVoices(), voice = pickVoice(voices);
-  if (voices.length && !voice) return warn('Máy này chưa có giọng đọc tiếng Trung. Thêm giọng “Tiếng Trung (Trung Quốc)” trong cài đặt máy, hoặc mở web bằng Chrome hay Edge.');
-  const u = speech = new SpeechSynthesisUtterance(text);
-  u.lang = 'zh-CN'; if (voice) u.voice = voice; u.rate = .85;
-  $('say').classList.add('on');
-  u.onend = () => { if (speech === u) hush(); };
-  u.onerror = e => { if (speech !== u) return; hush(); if (!/interrupted|canceled/.test(e.error)) warn('Không phát được âm thanh. Kiểm tra mạng và âm lượng rồi nhấn loa lại.'); };
+  if (!IOS && synth.getVoices().length && !pickVoice(synth.getVoices())) return warn('Máy này chưa có giọng đọc tiếng Trung. Thêm giọng “Tiếng Trung (Trung Quốc)” trong cài đặt máy, hoặc mở web bằng Chrome hay Edge.');
+  $('say').classList.add('on'); session('playback');
+  if (busy) watch = setTimeout(() => utter(text, 1), 250); else utter(text, 1); // iPhone cần gọi speak() ngay trong lần chạm
+}
+function utter(text, turn){
+  const u = speech = new SpeechSynthesisUtterance(text), voice = pickVoice(synth.getVoices());
+  u.lang = 'zh-CN'; u.rate = .85; u.volume = 1; if (voice) u.voice = voice;
+  let began = false;
+  u.onstart = () => { began = true; };
+  u.onend = () => { if (speech === u) rest(); };
+  const fail = () => {
+    if (speech !== u) return;
+    clearTimeout(watch); synth.cancel();
+    if (turn < 2) { speech = null; watch = setTimeout(() => utter(text, turn + 1), 250); return; }
+    rest(); warn(IOS ? 'iPhone chưa phát được giọng đọc. Tắt chế độ im lặng, tăng âm lượng rồi nhấn loa lại.' : 'Không phát được âm thanh. Kiểm tra mạng và âm lượng rồi nhấn loa lại.');
+  };
+  u.onerror = fail;
+  if (synth.paused) synth.resume();
   synth.speak(u);
+  watch = setTimeout(() => { if (!began && !synth.speaking) fail(); }, 2500);
 }
 $('say').onclick = say;
 
@@ -605,7 +632,8 @@ addEventListener('keydown', e => {
   const act = {ArrowLeft:() => mark(false), ArrowRight:() => mark(true), ArrowDown:() => prev(), ' ':flip, Escape:() => go('')}[k];
   if (!act) return; e.preventDefault(); if (!e.repeat) act();
 });
-let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (cur && !$('study').hidden) { const b = cur.back; drawCard(); if (b) { cur.back = true; card.style.transform = 'rotateY(-180deg)'; faces(); } } }, 120); });
+addEventListener('resize', refit);
+if (document.fonts) { document.fonts.ready.then(refit); if (document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', refit); }
 
 /* ===== Bảng tổng kết ===== */
 function renderDone(name){
