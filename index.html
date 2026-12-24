@@ -68,7 +68,7 @@ h1,h2,p{margin:0}
 .lessons li::before,.lessons li::after{content:"";position:absolute;height:60px;border:1.5px solid var(--l);border-radius:14px}
 .lessons li::before{z-index:-1;left:9px;right:9px;bottom:-9px;background:color-mix(in srgb,var(--c) 65%,var(--paper));border-color:color-mix(in srgb,var(--l) 65%,var(--paper))}
 .lessons li::after{z-index:-2;left:19px;right:19px;bottom:-18px;background:color-mix(in srgb,var(--c) 35%,var(--paper));border-color:color-mix(in srgb,var(--l) 35%,var(--paper))}
-.deck{width:100%;height:100%;min-height:132px;text-align:center;border:1.5px solid var(--l);background:var(--c);
+.deck{width:100%;height:100%;min-height:150px;text-align:center;border:1.5px solid var(--l);background:var(--c);
   border-radius:14px;padding:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
   box-shadow:0 2px 5px -3px rgba(30,58,86,.18);transition:transform .15s}
 .lessons li:nth-child(3n+2){--c:var(--yellow);--l:var(--yellow-line)}
@@ -78,20 +78,9 @@ h1,h2,p{margin:0}
 .deck b{display:block;max-width:100%;font-size:1.65rem;font-weight:600;line-height:1.25;overflow-wrap:anywhere}
 .deck small{font-size:1.1rem;color:#3F566C}
 
-/* Thống kê cuối trang chủ */
-.stats{margin-top:30px;padding-top:24px;border-top:1px dotted #8FA3B5}
-.stats h2{font-size:1.25rem;font-weight:600;line-height:1.3}
-.meter{display:flex;height:14px;margin:14px 0 16px;border-radius:7px;overflow:hidden;background:#fff;border:1.5px solid var(--blue-line)}
-.meter i{display:block;height:100%}
-.meter .k,.nums .k::before{background:#5E9BCB}
-.meter .a,.nums .a::before{background:#F2CC77}
-.nums{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:0}
-.nums div{display:flex;flex-direction:column-reverse;justify-content:flex-end}
-.nums dt{display:flex;align-items:baseline;gap:7px;font-size:.95rem;line-height:1.35;color:var(--soft)}
-.nums dt::before{content:"";flex:none;width:11px;height:11px;border-radius:3px;background:#fff;border:1.5px solid var(--blue-line)}
-.nums .k::before,.nums .a::before{border-color:transparent}
-.nums dd{margin:0;font-size:1.9rem;font-weight:600;line-height:1.2;font-variant-numeric:tabular-nums}
-.stats p{margin-top:16px;font-size:.875rem;color:var(--soft)}
+/* Thanh trong thẻ bài: xanh = đã nhớ, vàng = còn cần học */
+.done-bar{display:block;width:72%;height:10px;margin-top:10px;border-radius:5px;overflow:hidden;background:#F6C558;box-shadow:0 0 0 2px #fff}
+.done-bar i{display:block;height:100%;background:#4F90C4}
 
 /* Học thẻ */
 .study{height:100vh;height:100dvh;display:flex;flex-direction:column;gap:14px;overflow:hidden;overscroll-behavior:none;
@@ -193,16 +182,6 @@ td:nth-child(1){font:400 1.3rem/1.35 var(--han),var(--ui);word-break:keep-all}
   </fieldset>
   <ul class="lessons" id="lessons"></ul>
   <p class="empty" id="empty" hidden>Chưa có từ nào. Nhấn “Đồng bộ từ Google Sheet” để tải từ vựng về.</p>
-  <section class="stats" id="stats" aria-labelledby="statsTitle">
-    <h2 id="statsTitle">Tiến độ học</h2>
-    <div class="meter" aria-hidden="true"><i class="k" id="mKnown"></i><i class="a" id="mAgain"></i></div>
-    <dl class="nums">
-      <div><dt class="k">Đã nhớ</dt><dd id="nKnown"></dd></div>
-      <div><dt class="a">Cần học lại</dt><dd id="nAgain"></dd></div>
-      <div><dt>Chưa học</dt><dd id="nNew"></dd></div>
-    </dl>
-    <p>Tiến độ được lưu riêng trên máy này.</p>
-  </section>
 </main>
 
 <main id="study" class="view study" hidden>
@@ -483,14 +462,12 @@ function renderHome(){
   const ul = $('lessons'); ul.replaceChildren();
   for (const [name, list] of lessons) {
     const li = el('li'), b = el('button', 'deck'); b.type = 'button';
-    b.append(el('b', '', name), el('small', '', list.length + ' từ')); b.onclick = () => go('hoc', name); li.append(b); ul.append(li);
+    const yes = list.length - missedOf(name).length, bar = el('span', 'done-bar'), fill = el('i');
+    fill.style.width = yes / list.length * 100 + '%'; bar.append(fill);
+    bar.setAttribute('role', 'img'); bar.setAttribute('aria-label', `Đã nhớ ${yes} trên ${list.length} từ`); bar.title = `Đã nhớ ${yes} trên ${list.length} từ`;
+    b.append(el('b', '', name), el('small', '', list.length + ' từ'), bar); b.onclick = () => go('hoc', name); li.append(b); ul.append(li);
   }
   $('empty').hidden = lessons.size > 0;
-  let total = 0, yes = 0, no = 0; // chỉ tính các từ đang có trong sheet
-  for (const [name, list] of lessons) for (const x of list) { total++; const m = marks[keyOf(name, x)]; if (m === 1) yes++; else if (m === 0) no++; }
-  $('stats').hidden = !total;
-  $('nKnown').textContent = yes; $('nAgain').textContent = no; $('nNew').textContent = total - yes - no;
-  $('mKnown').style.width = yes / total * 100 + '%'; $('mAgain').style.width = no / total * 100 + '%';
 }
 
 /* ===== Học thẻ ===== */
